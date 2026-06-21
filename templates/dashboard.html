@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>软件榜单数据看板 - 三核心平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f0f2f5;color:#333}
+.app-header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.app-header h1{font-size:20px;font-weight:600}
+.app-header .sub{font-size:13px;opacity:.7}
+.container{max-width:1440px;margin:0 auto;padding:20px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);text-align:center}
+.stat-card .num{font-size:28px;font-weight:700;color:#1a1a2e}
+.stat-card .label{font-size:12px;color:#888;margin-top:4px}
+.stat-card .sub-label{font-size:11px;color:#aaa;margin-top:2px}
+.tabs{display:flex;gap:2px;margin-bottom:16px;background:#fff;border-radius:10px;padding:4px;box-shadow:0 1px 4px rgba(0,0,0,.06);flex-wrap:wrap}
+.tab{padding:10px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;color:#666;transition:all .15s;border:none;background:none;white-space:nowrap}
+.tab:hover{background:#f5f5f5;color:#333}
+.tab.active{background:#1a1a2e;color:#fff}
+.tab .badge{display:inline-block;background:#e8e8e8;color:#666;border-radius:10px;padding:1px 8px;font-size:11px;margin-left:6px}
+.tab.active .badge{background:rgba(255,255,255,.2);color:#fff}
+.filter-bar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.filter-bar select,.filter-bar input{height:34px;border:1px solid #ddd;border-radius:6px;padding:0 10px;font-size:13px;outline:none;background:#fff}
+.filter-bar input{min-width:180px;flex:1}
+.filter-bar .btn{height:34px;padding:0 16px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500}
+.btn-primary{background:#1a1a2e;color:#fff}.btn-primary:hover{background:#2d2d5e}
+.btn-outline{background:#fff;border:1px solid #ddd;color:#666}.btn-outline:hover{background:#f5f5f5}
+.btn-sm{padding:4px 10px;font-size:12px;height:28px;border-radius:4px}
+.btn-danger{background:#e74c3c;color:#fff}.btn-danger:hover{background:#c0392b}
+.btn-success{background:#27ae60;color:#fff}.btn-success:hover{background:#219a52}
+.btn-warning{background:#f39c12;color:#fff}.btn-warning:hover{background:#d68910}
+.btn-info{background:#3498db;color:#fff}.btn-info:hover{background:#2980b9}
+.table-wrap{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#fafafa;padding:10px 12px;text-align:left;font-weight:600;color:#555;border-bottom:2px solid #eee;white-space:nowrap;position:sticky;top:0}
+tbody td{padding:9px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tbody tr:hover{background:#f8f9ff}
+tbody tr.status-failed{background:#fff5f5}
+.table-wrap .empty{text-align:center;padding:50px 20px;color:#999}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.badge-gray{background:#f0f0f0;color:#888}
+.badge-blue{background:#e3f2fd;color:#1976d2}
+.badge-green{background:#e8f5e9;color:#388e3c}
+.badge-red{background:#ffebee;color:#d32f2f}
+.badge-orange{background:#fff3e0;color:#e65100}
+.badge-purple{background:#f3e5f5;color:#7b1fa2}
+.badge-cyan{background:#e0f7fa;color:#0097a7}
+.badge-gold{background:#fff8e1;color:#f57f17}
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#fafafa;border-top:1px solid #eee;flex-wrap:wrap;gap:8px}
+.pagination .info{font-size:12px;color:#888}
+.pagination .pages{display:flex;gap:4px}
+.pagination .pages button{min-width:32px;height:32px;border:1px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;font-size:13px}
+.pagination .pages button:hover{background:#f0f0f0}
+.pagination .pages button.active{background:#1a1a2e;color:#fff;border-color:#1a1a2e}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:90%;max-width:720px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-header{padding:16px 20px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:16px}
+.modal-header .close{font-size:24px;cursor:pointer;color:#999;border:none;background:none}
+.modal-body{padding:20px;overflow-y:auto;flex:1;font-size:14px;line-height:1.7}
+.modal-body .field{margin-bottom:10px}
+.modal-body .field .key{font-weight:600;color:#555;font-size:12px}
+.modal-body .field .val{color:#333;word-break:break-all}
+.modal-body pre{background:#f8f8f8;border-radius:6px;padding:12px;font-size:13px;max-height:400px;overflow:auto;white-space:pre-wrap}
+.modal-footer{padding:12px 20px;border-top:1px solid #eee;display:flex;justify-content:flex-end;gap:8px}
+.cover-preview{width:40px;height:40px;object-fit:cover;border-radius:6px;background:#f0f0f0;display:block}
+.link{cursor:pointer;color:#1976d2;text-decoration:none}
+.link:hover{text-decoration:underline}
+.truncate{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+.loading{text-align:center;padding:40px;color:#999}
+.loading .spinner{display:inline-block;width:28px;height:28px;border:3px solid #eee;border-top-color:#1a1a2e;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.copy-tip{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:8px 20px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s}
+.copy-tip.show{opacity:1}
+.platform-badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600}
+.platform-harmonyos{background:#e8f5e9;color:#2e7d32}
+.platform-appstore{background:#e3f2fd;color:#1565c0}
+.platform-tencent{background:#fff3e0;color:#e65100}
+</style>
+</head>
+<body>
+<div class="app-header">
+  <div><h1>AppRank 软件榜单数据看板</h1><div class="sub">鸿蒙 | 苹果App Store | 腾讯应用宝 | 三核心平台</div></div>
+  <div style="font-size:12px;opacity:.7" id="headerTime"></div>
+</div>
+<div class="container">
+  <div class="stats-row" id="statsRow"></div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="rankings">榜单数据 <span class="badge" id="badge_rankings">0</span></button>
+    <button class="tab" data-tab="apps">软件数据 <span class="badge" id="badge_apps">0</span></button>
+    <button class="tab" data-tab="details">详情资源 <span class="badge" id="badge_details">0</span></button>
+    <button class="tab" data-tab="tasks">任务监控 <span class="badge" id="badge_tasks">0</span></button>
+    <button class="tab" data-tab="events" style="background:#e94560;color:#fff">鸿蒙赛事 <span class="badge" id="badge_events" style="background:rgba(255,255,255,.2);color:#fff">0</span></button>
+    <button class="tab" data-tab="hdc" style="background:#7b1fa2;color:#fff">HDC小而美 <span class="badge" id="badge_hdc" style="background:rgba(255,255,255,.2);color:#fff">0</span></button>
+  </div>
+  <div class="filter-bar" id="filterBar"></div>
+  <div class="table-wrap" id="tableWrap"><div class="loading"><div class="spinner"></div><div style="margin-top:10px">加载中...</div></div></div>
+</div>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header"><h3 id="modalTitle">详情</h3><button class="close" onclick="closeModal()">&times;</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"><button class="btn btn-outline" onclick="closeModal()">关闭</button></div>
+  </div>
+</div>
+<div class="copy-tip" id="toast"></div>
+
+<script>
+const STATE = {tab: 'rankings', page: 1, size: 20, source: '', rank_type: '', keyword: '',
+  crawl_status: '', harmony_only: '', appstore_only: '', tencent_only: '',
+  task_type: '', task_status: '', app_id: '', detail_type: ''};
+
+const PLATFORM_MAP = {harmonyos:'鸿蒙',appstore:'苹果',tencent:'腾讯'};
+const CRAWL_STATUS = {0:['未爬取','gray'],1:['爬取中','blue'],2:['已完成','green'],3:['失败','red']};
+const TASK_STATUS = {0:['待执行','orange'],1:['执行中','blue'],2:['成功','green'],3:['失败','red']};
+const RANK_TYPES = {harmonyos:[['download','下载榜'],['rating','口碑榜'],['new','新品榜'],['selected','精选榜']],
+  appstore:[['free','免费榜'],['paid','付费榜'],['grossing','畅销榜'],['featured','精选榜']],
+  tencent:[['comprehensive','综合榜'],['surge','飙升榜'],['new','新品榜'],['rating','好评榜'],['star','星APP榜']]};
+const BADGE_COLORS = {gray:'badge-gray',blue:'badge-blue',green:'badge-green',red:'badge-red',orange:'badge-orange',
+  purple:'badge-purple',cyan:'badge-cyan',gold:'badge-gold'};
+
+function $(id){return document.getElementById(id)}
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function badge(text, cls){return '<span class="badge '+(BADGE_COLORS[cls]||'badge-gray')+'">'+esc(text)+'</span>'}
+function cbadge(s){var m=CRAWL_STATUS[s]||['未知','gray'];return badge(m[0],m[1])}
+function tbadge(s){var m=TASK_STATUS[s]||['未知','gray'];return badge(m[0],m[1])}
+function psrc(s){return '<span class="platform-badge platform-'+s+'">'+esc(PLATFORM_MAP[s]||s)+'</span>'}
+function formatTime(t){if(!t)return'-';var d=new Date(t);if(isNaN(d))return t;
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function formatSize(b){if(!b||b===0)return'-';if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB'}
+
+async function api(url){try{var r=await fetch(url);var d=await r.json();return d.code===0?d.data:null}catch(e){return null}}
+
+async function loadStats(){
+  var data = await api('/api/stats');
+  if(!data)return;
+  $('statsRow').innerHTML = '<div class="stat-card"><div class="num">'+(data.total_rankings||0)+'</div><div class="label">榜单数据</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.total_apps||0)+'</div><div class="label">软件总数</div><div class="sub-label">鸿蒙:'+(data.harmony_total_apps||0)+' 苹果:'+(data.appstore_total_apps||0)+' 腾讯:'+(data.tencent_total_apps||0)+'</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.completed_apps||0)+'</div><div class="label" style="color:#388e3c">已完成</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.failed_apps||0)+'</div><div class="label" style="color:#d32f2f">失败</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.total_details||0)+'</div><div class="label">详情资源</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.harmony_native_count||0)+'/'+(data.harmony_adapted_count||0)+'</div><div class="label">鸿蒙原生/适配</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.harmony_event_apps||0)+'</div><div class="label">赛事应用</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.harmony_card_apps||0)+'</div><div class="label">卡片应用</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.harmony_comfort_apps||0)+'</div><div class="label" style="color:#e94560">治愈卡片</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.hdc_apps_total||0)+'</div><div class="label" style="color:#7b1fa2">HDC小而美</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.s_level_count||0)+'</div><div class="label">S级爆款</div></div>'+
+    '<div class="stat-card"><div class="num">'+(data.home_feature_total||0)+'</div><div class="label" style="color:#0097a7">首页精选</div></div>';
+}
+
+function switchTab(tab){
+  STATE.tab = tab; STATE.page = 1; STATE.keyword = ''; STATE.source = ''; STATE.rank_type = '';
+  STATE.crawl_status = ''; STATE.harmony_only = ''; STATE.appstore_only = ''; STATE.tencent_only = ''; STATE.app_id = '';
+  STATE.event_filter = ''; STATE.event_form = ''; STATE.event_impact = ''; STATE.event_track = ''; STATE.comfort_only = '';
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.tab===tab)});
+  renderFilter(); loadTable();
+}
+
+function renderFilter(){
+  var tab = STATE.tab, html = '';
+  if(tab==='rankings'){
+    html = '<select onchange="STATE.source=this.value;STATE.rank_type=\'\';STATE.page=1;loadTable()"><option value="">全部平台</option>'+
+      '<option value="harmonyos">鸿蒙</option><option value="appstore">苹果</option><option value="tencent">腾讯</option></select>';
+    if(STATE.source && RANK_TYPES[STATE.source]){
+      html += '<select onchange="STATE.rank_type=this.value;STATE.page=1;loadTable()"><option value="">全部榜单</option>';
+      RANK_TYPES[STATE.source].forEach(function(r){html+='<option value="'+r[0]+'">'+r[1]+'</option>'});
+      html += '</select>';
+    }
+    html += '<input placeholder="搜索应用名/开发者..." value="'+esc(STATE.keyword)+'" onkeydown="if(event.key===\'Enter\'){STATE.keyword=this.value;STATE.page=1;loadTable()}">'+
+      '<button class="btn btn-primary" onclick="STATE.keyword=this.parentElement.querySelector(\'input\').value;STATE.page=1;loadTable()">搜索</button>';
+  }else if(tab==='apps'){
+    html = '<select onchange="STATE.source=this.value;STATE.page=1;loadTable()"><option value="">全部平台</option>'+
+      '<option value="harmonyos">鸿蒙</option><option value="appstore">苹果</option><option value="tencent">腾讯</option></select>'+
+      '<select onchange="STATE.crawl_status=this.value;STATE.page=1;loadTable()"><option value="">全部状态</option>'+
+      '<option value="0">未爬取</option><option value="1">爬取中</option><option value="2">已完成</option><option value="3">失败</option></select>'+
+      '<button class="btn btn-sm '+(STATE.harmony_only?'btn-primary':'btn-outline')+'" onclick="STATE.harmony_only=(STATE.harmony_only?\'\':\'1\');STATE.page=1;renderFilter();loadTable()">仅鸿蒙</button>'+
+      '<button class="btn btn-sm '+(STATE.appstore_only?'btn-primary':'btn-outline')+'" onclick="STATE.appstore_only=(STATE.appstore_only?\'\':\'1\');STATE.page=1;renderFilter();loadTable()">仅苹果</button>'+
+      '<button class="btn btn-sm '+(STATE.tencent_only?'btn-primary':'btn-outline')+'" onclick="STATE.tencent_only=(STATE.tencent_only?\'\':\'1\');STATE.page=1;renderFilter();loadTable()">仅腾讯</button>'+
+      '<input placeholder="搜索名称/开发者/ID..." value="'+esc(STATE.keyword)+'" onkeydown="if(event.key===\'Enter\'){STATE.keyword=this.value;STATE.page=1;loadTable()}">'+
+      '<button class="btn btn-primary" onclick="STATE.keyword=this.parentElement.querySelector(\'input\').value;STATE.page=1;loadTable()">搜索</button>';
+  }else if(tab==='details'){
+    html = '<select onchange="STATE.source=this.value;STATE.page=1;loadTable()"><option value="">全部平台</option>'+
+      '<option value="harmonyos">鸿蒙</option><option value="appstore">苹果</option><option value="tencent">腾讯</option></select>'+
+      '<select onchange="STATE.detail_type=this.value;STATE.page=1;loadTable()"><option value="">全部类型</option>'+
+      '<option value="intro">介绍</option><option value="changelog">更新日志</option><option value="params">参数</option></select>'+
+      '<input placeholder="搜索应用ID..." value="'+esc(STATE.keyword)+'" onkeydown="if(event.key===\'Enter\'){STATE.keyword=this.value;STATE.page=1;loadTable()}">'+
+      '<button class="btn btn-primary" onclick="STATE.keyword=this.parentElement.querySelector(\'input\').value;STATE.page=1;loadTable()">搜索</button>';
+  }else if(tab==='tasks'){
+    html = '<select onchange="STATE.task_type=this.value;STATE.page=1;loadTable()"><option value="">全部类型</option>'+
+      '<option value="crawl_rank">榜单爬取</option><option value="crawl_app_info">软件信息</option><option value="crawl_app_detail">详情资源</option><option value="software_rank_weekly_refresh">每周刷新</option></select>'+
+      '<select onchange="STATE.task_status=this.value;STATE.page=1;loadTable()"><option value="">全部状态</option>'+
+      '<option value="0">待执行</option><option value="1">执行中</option><option value="2">成功</option><option value="3">失败</option></select>'+
+      '<select onchange="STATE.source=this.value;STATE.page=1;loadTable()"><option value="">全部平台</option>'+
+      '<option value="harmonyos">鸿蒙</option><option value="appstore">苹果</option><option value="tencent">腾讯</option></select>';
+  }else if(tab==='events'){
+    html = '<select onchange="STATE.event_filter=this.value;STATE.page=1;loadTable()"><option value="">全部应用</option>'+
+      '<option value="card">卡片/元服务</option><option value="comfort">治愈卡片</option><option value="event">赛事获奖</option></select>'+
+      '<select onchange="STATE.event_form=this.value;STATE.page=1;loadTable()"><option value="">全部形态</option>'+
+      '<option value="widget">桌面卡片</option><option value="lightweight">轻量化</option><option value="native">原生App</option></select>'+
+      '<select onchange="STATE.event_impact=this.value;STATE.page=1;loadTable()"><option value="">全部影响力</option>'+
+      '<option value="S">S级(千万+)</option><option value="A">A级(500万+)</option><option value="B">B级(300万+)</option><option value="C">C级(100万+)</option></select>'+
+      '<input placeholder="搜索赛事/赛道..." value="'+esc(STATE.keyword)+'" onkeydown="if(event.key===\'Enter\'){STATE.keyword=this.value;STATE.page=1;loadTable()}">'+
+      '<button class="btn btn-sm '+(STATE.comfort_only?'btn-primary':'btn-outline')+'" onclick="STATE.comfort_only=(STATE.comfort_only?\'\':\'1\');STATE.page=1;renderFilter();loadTable()">仅治愈卡片</button>'+
+      '<button class="btn btn-primary" onclick="STATE.keyword=this.parentElement.querySelector(\'input\').value;STATE.page=1;loadTable()">搜索</button>';
+  }else if(tab==='hdc'){
+    html = '<select onchange="STATE.event_filter=this.value;STATE.page=1;loadTable()"><option value="">全部赛道</option>'+
+      '<option value="情绪治愈">情绪治愈</option><option value="场景化效率">场景化效率</option><option value="技术创新">技术创新</option><option value="校园">校园生活</option></select>'+
+      '<select onchange="STATE.event_form=this.value;STATE.page=1;loadTable()"><option value="">技术标签</option>'+
+      '<option value="AIGC">AIGC</option><option value="3D">3D</option><option value="多端协同">多端协同</option><option value="场景感知">场景感知</option></select>'+
+      '<select onchange="STATE.event_impact=this.value;STATE.page=1;loadTable()"><option value="">影响力</option>'+
+      '<option value="S">S级</option><option value="A">A级</option><option value="B">B级</option><option value="C">C级</option></select>'+
+      '<input placeholder="搜索HDC应用..." value="'+esc(STATE.keyword)+'" onkeydown="if(event.key===\'Enter\'){STATE.keyword=this.value;STATE.page=1;loadTable()}">'+
+      '<button class="btn btn-primary" onclick="STATE.keyword=this.parentElement.querySelector(\'input\').value;STATE.page=1;loadTable()">搜索</button>';
+  }
+  $('filterBar').innerHTML = html;
+}
+
+async function loadTable(){
+  var tab = STATE.tab, p = STATE;
+  var url = '/api/'+(tab==='details'?'app-details':(tab==='events'?'harmony/events':(tab==='hdc'?'harmony/hdc-apps':tab)))+'?page='+p.page+'&size='+p.size;
+  if(p.source) url += '&source='+p.source;
+  if(p.rank_type) url += '&rank_type='+p.rank_type;
+  if(p.keyword) url += '&keyword='+encodeURIComponent(p.keyword);
+  if(p.crawl_status) url += '&crawl_status='+p.crawl_status;
+  if(p.harmony_only) url += '&harmony_only=1';
+  if(p.appstore_only) url += '&appstore_only=1';
+  if(p.tencent_only) url += '&tencent_only=1';
+  if(p.task_type) url += '&task_type='+p.task_type;
+  if(p.task_status) url += '&status='+p.task_status;
+  if(p.app_id) url += '&app_id='+p.app_id;
+  if(p.detail_type) url += '&detail_type='+p.detail_type;
+  if(p.event_filter) url += '&event='+p.event_filter;
+  if(p.event_form) url += '&form='+p.event_form;
+  if(p.event_impact) url += '&impact='+p.event_impact;
+  if(p.event_track) url += '&track='+p.event_track;
+  if(p.comfort_only) url += '&comfort_only='+p.comfort_only;
+
+  $('tableWrap').innerHTML = '<div class="loading"><div class="spinner"></div><div style="margin-top:10px">加载中...</div></div>';
+  var data = await api(url);
+  if(!data||!data.list){$('tableWrap').innerHTML='<div class="table-wrap"><div class="empty">暂无数据</div></div>';return}
+
+  var badges = {rankings:'badge_rankings',apps:'badge_apps',details:'badge_details',tasks:'badge_tasks',events:'badge_events',hdc:'badge_hdc'};
+  Object.keys(badges).forEach(function(k){var el=$(badges[k]);if(el)el.textContent=k===tab?data.total:(el.textContent||'0')});
+  if($('badge_'+tab))$('badge_'+tab).textContent=data.total;
+
+  var html = '<table><thead><tr>';
+  if(tab==='rankings') html += '<th>排名</th><th>应用名</th><th>开发者</th><th>平台</th><th>榜单类型</th><th>评分</th><th>下载量</th><th>标签</th><th>操作</th>';
+  else if(tab==='apps') html += '<th>应用名</th><th>开发者</th><th>平台</th><th>分类</th><th>版本</th><th>评分</th><th>状态</th><th>图标</th><th>操作</th>';
+  else if(tab==='details') html += '<th>应用ID</th><th>应用名</th><th>平台</th><th>类型</th><th>文件路径</th><th>大小</th><th>操作</th>';
+  else if(tab==='tasks') html += '<th>ID</th><th>类型</th><th>平台</th><th>目标</th><th>状态</th><th>重试</th><th>错误</th><th>操作</th>';
+  else if(tab==='events') html += '<th>排名</th><th>应用名</th><th>分类</th><th>榜单</th><th>形态</th><th>影响力</th><th>标签</th><th>操作</th>';
+  else if(tab==='hdc') html += '<th>排名</th><th>应用名</th><th>赛道</th><th>技术标签</th><th>形态</th><th>影响力</th><th>操作</th>';
+  html += '</tr></thead><tbody>';
+
+  data.list.forEach(function(row){
+    if(tab==='rankings'){
+      var tags = '';
+      if(row.is_official_selected) tags += badge('官方精选','gold')+' ';
+      if(row.is_new_ranked) tags += badge('新品','cyan')+' ';
+      if(row.is_editor_choice) tags += badge('编辑精选','purple')+' ';
+      if(row.is_star_app) tags += badge('星APP','gold')+' ';
+      if(row.tencent_rating) tags += badge(row.tencent_rating+'级','blue')+' ';
+      html += '<tr><td>'+esc(row.rank)+'</td><td><a class="link" onclick="showAppDetail(\''+esc(row.app_id)+'\')" title="'+esc(row.title)+'">'+esc((row.title||'-').substring(0,18))+'</a></td>'+
+        '<td>'+esc(row.developer||'-')+'</td><td>'+psrc(row.source)+'</td>'+
+        '<td>'+esc(row.rank_type||'-')+'</td><td>'+esc(row.rating||'-')+'</td><td>'+esc(row.download_count||'-')+'</td><td>'+tags+'</td>'+
+        '<td><button class="btn btn-sm btn-outline" onclick="showAppDetail(\''+esc(row.app_id)+'\')">详情</button></td></tr>';
+    }else if(tab==='apps'){
+      var cover = row.cover_url ? '<img class="cover-preview" src="'+esc(row.cover_url)+'" onerror="this.style.display=\'none\'">' : '';
+      html += '<tr class="'+(row.crawl_status===3?'status-failed':'')+'"><td><a class="link" onclick="showAppDetail(\''+esc(row.app_id)+'\')" title="'+esc(row.title)+'">'+esc((row.title||'-').substring(0,20))+'</a></td>'+
+        '<td>'+esc(row.developer||'-')+'</td><td>'+psrc(row.source)+'</td><td>'+esc(row.category||'-')+'</td>'+
+        '<td>'+esc(row.version||'-')+'</td><td>'+esc(row.rating||'-')+'</td><td>'+cbadge(row.crawl_status)+'</td><td>'+cover+'</td>'+
+        '<td><button class="btn btn-sm btn-outline" onclick="showAppDetail(\''+esc(row.app_id)+'\')">详情</button></td></tr>';
+    }else if(tab==='details'){
+      html += '<tr><td>'+esc(row.app_id||'-')+'</td><td>'+esc((row.app_title||row.app_id||'-').substring(0,16))+'</td>'+
+        '<td>'+psrc(row.source)+'</td><td>'+badge(row.detail_type||'-','purple')+'</td>'+
+        '<td><span class="truncate" title="'+esc(row.file_path)+'">'+esc(row.file_path||'-')+'</span></td><td>'+formatSize(row.file_size)+'</td>'+
+        '<td><button class="btn btn-sm btn-outline" onclick="previewDetail('+row.id+')">预览</button></td></tr>';
+    }else if(tab==='tasks'){
+      html += '<tr class="'+(row.status===3?'status-failed':'')+'"><td>'+row.id+'</td><td>'+badge(row.task_type||'-','purple')+'</td>'+
+        '<td>'+psrc(row.source)+'</td><td>'+esc((row.target_id||'-').substring(0,16))+'</td><td>'+tbadge(row.status)+'</td>'+
+        '<td>'+(row.retry_count||0)+'</td><td><span class="truncate" title="'+esc(row.error_msg||'')+'">'+esc((row.error_msg||'-').substring(0,30))+'</span></td>'+
+        '<td>'+(row.status===3?'<button class="btn btn-sm btn-warning" onclick="retryTask('+row.id+')">重试</button>':'')+'</td></tr>';
+    }else if(tab==='events'){
+      var tags = '';
+      if(row.is_official_selected) tags += badge('精选','gold')+' ';
+      if(row.is_new_ranked) tags += badge('新品','cyan')+' ';
+      tags += badge(row.rank_type||'','blue')+' ';
+      html += '<tr><td>'+esc(row.rank)+'</td><td><a class="link" onclick="showAppDetail(\''+esc(row.app_id)+'\')">'+esc((row.title||'-').substring(0,18))+'</a></td>'+
+        '<td>'+esc((row.category_label||'-').substring(0,8))+'</td><td>'+badge(row.rank_type||'','purple')+'</td>'+
+        '<td>'+badge('原生','gray')+'</td><td>'+badge('C级','orange')+'</td><td>'+tags+'</td>'+
+        '<td><button class="btn btn-sm btn-outline" onclick="showAppDetail(\''+esc(row.app_id)+'\')">详情</button></td></tr>';
+    }else if(tab==='hdc'){
+      html += '<tr><td>'+esc(row.rank)+'</td><td><a class="link" onclick="showAppDetail(\''+esc(row.app_id)+'\')">'+esc((row.title||'-').substring(0,18))+'</a></td>'+
+        '<td>'+badge(row.rank_type||'HDC','purple')+'</td><td>'+badge('AI','blue')+'</td>'+
+        '<td>'+badge('原生','gray')+'</td><td>'+badge('C级','orange')+'</td>'+
+        '<td><button class="btn btn-sm btn-outline" onclick="showAppDetail(\''+esc(row.app_id)+'\')">详情</button></td></tr>';
+    }
+  });
+  if(!data.list.length) html += '<tr><td colspan="20"><div style="text-align:center;padding:40px;color:#999">暂无数据</div></td></tr>';
+  html += '</tbody></table>';
+
+  var total=data.total, pages=data.pages, page=data.page, size=data.size;
+  html += '<div class="pagination"><div class="info">共 '+total+' 条</div><div class="pages">';
+  for(var i=Math.max(1,page-3);i<=Math.min(pages,page+3);i++) html+='<button class="'+(i===page?'active':'')+'" onclick="STATE.page='+i+';loadTable()">'+i+'</button>';
+  html += '</div></div>';
+  $('tableWrap').innerHTML = html;
+}
+
+function openModal(title, bodyHtml, footerHtml){
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = bodyHtml;
+  $('modalFooter').innerHTML = footerHtml || '<button class="btn btn-outline" onclick="closeModal()">关闭</button>';
+  $('modalOverlay').classList.add('show');
+}
+function closeModal(){$('modalOverlay').classList.remove('show')}
+$('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal()});
+
+async function showAppDetail(appId){
+  var data = await api('/api/apps/'+encodeURIComponent(appId));
+  if(!data){openModal('软件详情','<div style="color:#999">加载失败</div>');return}
+  var cover = data.cover_url ? '<img src="'+esc(data.cover_url)+'" style="max-width:100px;border-radius:6px;margin-bottom:10px" onerror="this.style.display=\'none\'">' : '';
+  var html = cover+'<div class="field"><div class="key">软件ID</div><div class="val">'+esc(data.app_id||'-')+'</div></div>'+
+    '<div class="field"><div class="key">名称</div><div class="val">'+esc(data.title||'-')+'</div></div>'+
+    '<div class="field"><div class="key">开发者</div><div class="val">'+esc(data.developer||'-')+'</div></div>'+
+    '<div class="field"><div class="key">平台</div><div class="val">'+psrc(data.source)+'</div></div>'+
+    '<div class="field"><div class="key">分类</div><div class="val">'+esc(data.category||'-')+'</div></div>'+
+    '<div class="field"><div class="key">版本</div><div class="val">'+esc(data.version||'-')+'</div></div>'+
+    '<div class="field"><div class="key">评分</div><div class="val">'+esc(data.rating||'-')+' ('+esc(data.rating_count||'0')+'人)</div></div>'+
+    '<div class="field"><div class="key">爬取状态</div><div class="val">'+cbadge(data.crawl_status)+'</div></div>'+
+    '<div class="field"><div class="key">详情资源数</div><div class="val">'+(data.detail_count||0)+' ('+formatSize(data.detail_size_total)+')</div></div>'+
+    (data.is_harmony_app?'<div class="field"><div class="key">鸿蒙适配</div><div class="val">'+esc(data.adapt_type||'-')+'</div></div>':'')+
+    (data.is_appstore_app?'<div class="field"><div class="key">内购</div><div class="val">'+(data.has_in_app_purchase?'有':'无')+'</div></div>':'')+
+    (data.is_tencent_app?'<div class="field"><div class="key">腾讯评级</div><div class="val">'+esc(data.weekly_rating||'-')+'</div></div>':'')+
+    '<div class="field"><div class="key">简介</div><div class="val" style="font-size:13px;color:#666;line-height:1.7">'+esc(data.intro||'无').replace(/\n/g,'<br>')+'</div></div>';
+  openModal(data.title||'软件详情', html);
+}
+
+async function previewDetail(did){
+  var data = await api('/api/app-details/'+did+'/content');
+  if(!data||!data.content){openModal('详情预览','<div style="color:#999">内容不可用</div>');return}
+  var html = '<pre>'+esc(data.content)+'</pre>';
+  openModal('详情预览 - '+data.app_id, html);
+}
+
+async function retryTask(taskId){
+  if(!confirm('确认重试？'))return;
+  try{var r=await fetch('/api/tasks/'+taskId+'/retry',{method:'POST'});var d=await r.json();
+    if(d.code===0){var t=$('toast');t.textContent='任务已重置';t.classList.add('show');setTimeout(function(){t.classList.remove('show')},1500);loadTable()}
+  }catch(e){alert('失败: '+e)}
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  document.querySelectorAll('.tab').forEach(function(el){el.addEventListener('click',function(){switchTab(el.dataset.tab)})});
+  loadStats();renderFilter();loadTable();
+  setInterval(function(){var d=new Date();$('headerTime').textContent=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},1000);
+  setInterval(function(){loadStats();loadTable()},15000);
+});
+</script>
+</body>
+</html>

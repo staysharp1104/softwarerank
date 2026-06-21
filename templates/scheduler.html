@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>定时任务配置 - 软件榜单爬虫</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f7fa;color:#333}
+.nav{background:#1a1a2e;padding:14px 24px;display:flex;align-items:center;gap:20px}
+.nav a{color:#ccc;text-decoration:none;font-size:14px;padding:6px 14px;border-radius:6px}
+.nav a:hover{color:#fff;background:rgba(255,255,255,0.1)}
+.nav a.active{color:#fff;background:#e94560}
+.nav h1{color:#fff;font-size:18px;margin-right:24px}
+.container{max-width:960px;margin:30px auto;padding:0 20px}
+.card{background:#fff;border-radius:12px;padding:24px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+.card h2{font-size:16px;margin-bottom:16px;color:#1a1a2e;border-bottom:1px solid #eee;padding-bottom:10px}
+.form-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.form-row label{font-size:14px;color:#555;min-width:80px}
+.form-row select,.form-row input[type=number]{padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px}
+.form-row select{min-width:120px}
+.form-row input[type=number]{width:80px}
+.toggle-wrap{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.toggle{position:relative;width:48px;height:26px;cursor:pointer}
+.toggle input{display:none}
+.toggle .slider{position:absolute;inset:0;background:#ccc;border-radius:26px;transition:0.3s}
+.toggle .slider::before{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:0.3s}
+.toggle input:checked+.slider{background:#4caf50}
+.toggle input:checked+.slider::before{transform:translateX(22px)}
+.btn{padding:10px 24px;border:none;border-radius:8px;font-size:14px;cursor:pointer;transition:0.2s;font-weight:500}
+.btn-primary{background:#e94560;color:#fff}.btn-primary:hover{background:#d63850}
+.btn-success{background:#4caf50;color:#fff}.btn-success:hover{background:#43a047}
+.btn-info{background:#3498db;color:#fff}.btn-info:hover{background:#2980b9}
+.btn-warning{background:#f39c12;color:#fff}.btn-warning:hover{background:#d68910}
+.btn-sm{padding:6px 14px;font-size:12px}
+.msg{padding:10px 16px;border-radius:6px;margin-top:10px;display:none;font-size:13px}
+.msg.success{display:block;background:#d4edda;color:#155724}
+.msg.error{display:block;background:#f8d7da;color:#721c24}
+.msg.info{display:block;background:#d1ecf1;color:#0c5460}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee}
+th{background:#f8f9fa;font-weight:600;color:#555}
+.status-badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:500}
+.status-success{background:#d4edda;color:#155724}
+.status-failed{background:#f8d7da;color:#721c24}
+.status-pending{background:#fff3cd;color:#856404}
+.info-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.info-item{text-align:center;padding:16px;background:#f8f9fa;border-radius:8px}
+.info-item .num{font-size:24px;font-weight:700;color:#1a1a2e}
+.info-item .label{font-size:12px;color:#888;margin-top:4px}
+.platform-section{border-left:3px solid;padding-left:16px;margin-bottom:20px}
+.platform-hm{border-color:#4caf50}
+.platform-as{border-color:#3498db}
+.platform-tc{border-color:#f39c12}
+.loading{text-align:center;padding:40px;color:#999}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <h1>AppRank 软件榜单</h1>
+  <a href="/">数据看板</a>
+  <a href="/scheduler" class="active">定时任务</a>
+</nav>
+<div class="container">
+  <!-- 状态概览 -->
+  <div class="card">
+    <h2>调度器状态</h2>
+    <div class="info-grid" id="statusGrid">
+      <div class="info-item"><div class="num" id="statEnabled">-</div><div class="label">定时状态</div></div>
+      <div class="info-item"><div class="num" id="statNextRun">-</div><div class="label">下次执行</div></div>
+      <div class="info-item"><div class="num" id="statLastStatus">-</div><div class="label">上次结果</div></div>
+    </div>
+  </div>
+
+  <!-- 全局配置 -->
+  <div class="card">
+    <h2>全局配置</h2>
+    <div class="toggle-wrap">
+      <label class="toggle"><input type="checkbox" id="enabled"><span class="slider"></span></label>
+      <span>启用每周自动刷新</span>
+    </div>
+    <div class="form-row">
+      <label>执行周期</label>
+      <select id="weekday">
+        <option value="0">每周日</option><option value="1">每周一</option><option value="2">每周二</option>
+        <option value="3">每周三</option><option value="4">每周四</option><option value="5">每周五</option><option value="6">每周六</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>执行时间</label>
+      <input type="number" id="hour" min="0" max="23" value="2"> 时
+      <input type="number" id="minute" min="0" max="59" value="0"> 分
+    </div>
+    <div class="form-row">
+      <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
+      <button class="btn btn-success" onclick="triggerRefresh('all')" id="btnAll">全量刷新</button>
+    </div>
+    <div id="msgBox" class="msg"></div>
+  </div>
+
+  <!-- 鸿蒙配置 -->
+  <div class="card platform-section platform-hm">
+    <h2>鸿蒙软件库 (harmonyos)</h2>
+    <div class="form-row">
+      <label>刷新时间</label>
+      <input type="number" id="hm_hour" min="0" max="23" value="2"> 时
+      <input type="number" id="hm_minute" min="0" max="59" value="0"> 分
+      <label>重试次数</label>
+      <input type="number" id="hm_retry" min="1" max="10" value="3">
+    </div>
+    <div class="form-row">
+      <button class="btn btn-info" onclick="triggerRefresh('harmonyos')" id="btnHm">单独刷新鸿蒙</button>
+    </div>
+  </div>
+
+  <!-- 苹果配置 -->
+  <div class="card platform-section platform-as">
+    <h2>苹果App Store (appstore)</h2>
+    <div class="form-row">
+      <label>刷新时间</label>
+      <input type="number" id="as_hour" min="0" max="23" value="3"> 时
+      <input type="number" id="as_minute" min="0" max="59" value="0"> 分
+      <label>重试次数</label>
+      <input type="number" id="as_retry" min="1" max="10" value="3">
+    </div>
+    <div class="form-row">
+      <button class="btn btn-info" onclick="triggerRefresh('appstore')" id="btnAs">单独刷新苹果</button>
+    </div>
+  </div>
+
+  <!-- 腾讯配置 -->
+  <div class="card platform-section platform-tc">
+    <h2>腾讯应用宝 (tencent)</h2>
+    <div class="form-row">
+      <label>刷新时间</label>
+      <input type="number" id="tc_hour" min="0" max="23" value="4"> 时
+      <input type="number" id="tc_minute" min="0" max="59" value="0"> 分
+      <label>重试次数</label>
+      <input type="number" id="tc_retry" min="1" max="10" value="3">
+    </div>
+    <div class="form-row">
+      <button class="btn btn-info" onclick="triggerRefresh('tencent')" id="btnTc">单独刷新腾讯</button>
+    </div>
+  </div>
+
+  <!-- 执行历史 -->
+  <div class="card">
+    <h2>最近刷新记录</h2>
+    <div id="historyContent"><div class="loading">加载中...</div></div>
+  </div>
+</div>
+
+<script>
+function $(id){return document.getElementById(id)}
+
+async function loadConfig(){
+  try{var r=await fetch('/api/scheduler/config');var d=await r.json();
+    if(d.code===0&&d.data){var c=d.data;
+      $('enabled').checked=!!c.enabled;
+      $('weekday').value=c.weekday??0;$('hour').value=c.hour??2;$('minute').value=c.minute??0;
+      $('hm_hour').value=c.harmony_hour??2;$('hm_minute').value=c.harmony_minute??0;$('hm_retry').value=c.harmony_retry??3;
+      $('as_hour').value=c.appstore_hour??3;$('as_minute').value=c.appstore_minute??0;$('as_retry').value=c.appstore_retry??3;
+      $('tc_hour').value=c.tencent_hour??4;$('tc_minute').value=c.tencent_minute??0;$('tc_retry').value=c.tencent_retry??3;
+    }
+  }catch(e){console.error(e)}
+}
+
+async function loadStatus(){
+  try{var r=await fetch('/api/stats');var d=await r.json();
+    if(d.code===0){var s=d.data;
+      $('statEnabled').textContent=s.scheduler_enabled?'已启用':'已暂停';
+      $('statNextRun').textContent=s.scheduler_next_run||'未设置';
+      var ls=s.scheduler_last_status;
+      $('statLastStatus').textContent=ls==='success'?'成功':(ls==='failed'?'失败':'-');
+      $('statLastStatus').style.color=ls==='success'?'#155724':(ls==='failed'?'#721c24':'#888');
+    }
+  }catch(e){console.error(e)}
+}
+
+async function loadHistory(){
+  try{var r=await fetch('/api/scheduler/history');var d=await r.json();
+    var el=$('historyContent');
+    if(d.code===0&&d.data&&d.data.length>0){
+      var html='<table><thead><tr><th>时间</th><th>平台</th><th>状态</th><th>错误信息</th></tr></thead><tbody>';
+      d.data.forEach(function(t){
+        var sl=t.status===2?'<span class="status-badge status-success">成功</span>':t.status===3?'<span class="status-badge status-failed">失败</span>':'<span class="status-badge status-pending">进行中</span>';
+        html+='<tr><td>'+(t.created_at||'-')+'</td><td>'+(t.source||'-')+'</td><td>'+sl+'</td><td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(t.error_msg||'-')+'</td></tr>';
+      });
+      html+='</tbody></table>';el.innerHTML=html;
+    }else{el.innerHTML='<p style="color:#999;padding:20px;text-align:center">暂无刷新记录</p>'}
+  }catch(e){el.innerHTML='<p style="color:#999">加载失败</p>'}
+}
+
+async function saveConfig(){
+  var enabled=$('enabled').checked?1:0;
+  var weekday=parseInt($('weekday').value);
+  var hour=parseInt($('hour').value);
+  var minute=parseInt($('minute').value);
+  var cron=minute+' '+hour+' * * '+weekday;
+  var msg=$('msgBox');
+  try{
+    var r=await fetch('/api/scheduler/config',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({cron_expr:cron,enabled,weekday,hour,minute,
+        harmony_hour:parseInt($('hm_hour').value),harmony_minute:parseInt($('hm_minute').value),harmony_retry:parseInt($('hm_retry').value),
+        appstore_hour:parseInt($('as_hour').value),appstore_minute:parseInt($('as_minute').value),appstore_retry:parseInt($('as_retry').value),
+        tencent_hour:parseInt($('tc_hour').value),tencent_minute:parseInt($('tc_minute').value),tencent_retry:parseInt($('tc_retry').value)})});
+    var d=await r.json();
+    if(d.code===0){msg.className='msg success';msg.textContent='配置已保存,调度器已重启';loadStatus()}
+    else{msg.className='msg error';msg.textContent='保存失败: '+(d.msg||'')}
+  }catch(e){msg.className='msg error';msg.textContent='请求失败'}
+  setTimeout(function(){msg.className='msg'},3000);
+}
+
+var refreshInProgress=false;
+async function triggerRefresh(mode){
+  if(refreshInProgress)return;
+  refreshInProgress=true;
+  var btnMap={all:'btnAll',harmonyos:'btnHm',appstore:'btnAs',tencent:'btnTc'};
+  var btn=$(btnMap[mode]);if(btn){btn.disabled=true;btn.textContent='执行中...'}
+  var msg=$('msgBox');
+  msg.className='msg info';msg.textContent='刷新任务已启动 ('+mode+')...';
+  try{
+    var r=await fetch('/api/scheduler/trigger',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:mode})});
+    var d=await r.json();
+    if(d.code===0){msg.className='msg success';msg.textContent=d.msg;setTimeout(loadHistory,3000);setTimeout(loadStatus,3000)}
+    else{msg.className='msg error';msg.textContent='触发失败: '+(d.msg||'')}
+  }catch(e){msg.className='msg error';msg.textContent='请求失败'}
+  if(btn){btn.disabled=false;btn.textContent={all:'全量刷新',harmonyos:'单独刷新鸿蒙',appstore:'单独刷新苹果',tencent:'单独刷新腾讯'}[mode];}
+  refreshInProgress=false;
+}
+
+loadConfig();loadStatus();loadHistory();
+</script>
+</body>
+</html>
